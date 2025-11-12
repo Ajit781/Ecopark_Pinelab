@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:showIn="navigation_view">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_home"
+            android:icon="@drawable/tickets"
+            android:iconTint="@color/black"
+            android:title="@string/ticket" />
+        <item
+            android:id="@+id/nav_syncnow"
+            android:icon="@drawable/synccon"
+            android:visible="false"
+            android:title="@string/syncNow" />
+        <item
+            android:id="@+id/nav_Reprint"
+            android:icon="@drawable/printer"
+            android:visible="false"
+            android:title="@string/reprint" />
+        <item
+            android:id="@+id/nav_refund"
+            android:icon="@drawable/wallet"
+            android:iconTint="@color/black"
+            android:title="@string/refund"
+            android:visible="false"/>
+        <item
+            android:id="@+id/nav_clear_data"
+            android:icon="@drawable/ic_clear_all"
+            android:title="@string/clear_data" />
+
+        <item
+            android:id="@+id/nav_report"
+            android:icon="@drawable/ic_report_problem"
+            android:title="@string/report" />
+
+            <item
+            android:id="@+id/nav_deviceId"
+            android:icon="@drawable/ic_report_problem"
+            android:title="@string/DeviceID" />
+
+        <item
+            android:id="@+id/nav_logout"
+            android:icon="@drawable/logout"
+            android:title="@string/LogOut" />
+        <item
+            android:id="@+id/nav_about"
+            android:icon="@drawable/ic_info"
+            android:title="@string/about_app" />
+
+
+    </group>
+
+    <item android:title="Communicate"
+        android:visible="false">
+        <menu>
+            <item
+                android:id="@+id/nav_share"
+                android:icon="@drawable/ic_menu_share"
+                android:title="@string/menu_share" />
+            <item
+                android:id="@+id/nav_send"
+                android:icon="@drawable/ic_menu_send"
+                android:title="@string/menu_send" />
+        </menu>
+    </item>
+
+</menu>

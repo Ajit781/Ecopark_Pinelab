@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#222E46</color>
+    <color name="colorPrimaryDark">#222E46</color>
+    <color name="colorAccent">#073C6D</color>
+
+    <color name="bottom_line_color">#8e8e8e</color>
+    <color name="background">#172123</color>
+    <color name="gray_edit_profile">#cccccc</color>
+    <color name="darkBlue">#3A465A</color>
+    <color name="taxi_book_back">#203248</color>
+    <color name="taxi_book_layout">#d3d3d3</color>
+    <color name="transparent">#00000000</color>
+
+    <color name="black">#000000</color>
+    <color name="dark_gray">#2C2A2A</color>
+    <color name="list_back_gray">#ecf1f4</color>
+    <color name="green_light">#80CF85</color>
+
+    <color name="list_blue_light">#F0F7FE</color>
+    <color name="list_green_light">#F3FEF6</color>
+
+
+    <color name="text_default">#2a2a2a</color>
+    <color name="green">#00c85d</color>
+    <color name="blue_back">#232D47</color>
+    <color name="green_drak">#7FA280</color>
+    <color name="orrange">#56105F</color>
+    <color name="red">#EF4324</color>
+    <color name="new_blue">#273248</color>
+
+    <color name="white">#ffffff</color>
+    <color name="list_back">#F7F8FA</color>
+    <color name="white_gray">#f7f7f7</color>
+    <color name="gray_loc_background">#d3d3d3</color>
+    <color name="gray_marker">#8d8c9a</color>
+    <color name="cardViewBackground">#f4efef</color>
+
+
+    <color name="blue_Lotus">#008CE6</color>
+    <color name="float_gray">#B2B5B8</color>
+    <color name="float_gray1">#636566 </color>
+    <color name="otp_gray">#F5F5F5 </color>
+    <color name="float_gray2">#EDF1F0</color>
+    <color name="background_grey">#C6CCCA</color>
+    <color name="background_light">#EDF1F0</color>
+
+    <color name="dash_background_color">#EDF1F0</color>
+    <color name="progress_color">#F0881A</color>
+    <color name="start_progress_color">#E4F99327</color>
+    <color name="end_progress_color">#CEFF9800</color>
+    <color name="mid_progress_color">#BFFF9800</color>
+    <color name="add_button_color">#FF079F1B</color>
+    <color name="black_overlay">#66000000</color>
+
+    <color name="fontc">#fff</color>
+    <color name="QRCodeBlackColor">#000</color>
+    <color name="QRCodeWhiteColor">#fff</color>
+
+    <!--<color name="colorback">#e8eaed</color>-->
+    <color name="colorback">#F9F9F9</color>
+    <color name="facebook_color">#3A559F</color>
+    <color name="splashtextcolor">#33b5e5</color>
+    <color name="circleimagebackcolor">#63AFEE</color>
+
+    <color name="button_dark">#2F68C6</color>
+    <color name="button_light">#3E80EB</color>
+    <color name="button_center">#3978DF</color>
+
+    <color name="blue_text">#3774DA</color>
+    <color name="user_image_back">#3EBDD3F7</color>
+    <color name="small_text">#818181</color>
+    <color name="menu_grey">#888888</color>
+    <color name="version">#777474</color>
+    <color name="whatsapbg">#17b750</color>
+    <color name="green_heading">#4FC346</color>
+
+
+
+    <color name="success">#59D887</color>
+    <color name="booking_history">#E1E1E1</color>
+    <color name="booking_history_border">#EAEAEA</color>
+    <color name="booking_history_backr">#F9F9F9</color>
+    <color name="vehicle_details">#D1D1D1</color>
+    <color name="qr">#EDECEC</color>
+    <color name="colorGrey">#dddddd</color>
+    <color name="yellow">#F5BD00</color>
+    <color name="violet">#9C27B0</color>
+    <color name="circle_red">#4FF02424</color>
+    <color name="circle_red_border">#B5F02424</color>
+
+    <!-- dots inactive colors -->
+    <color name="dot_dark_screen1">#D1D1D1</color>
+    <color name="dot_dark_screen2">#D1D1D1</color>
+    <color name="dot_dark_screen3">#D1D1D1</color>
+
+    <!-- dots active colors -->
+    <color name="dot_light_screen1">#4CAF50</color>
+    <color name="dot_light_screen2">#4CAF50</color>
+    <color name="dot_light_screen3">#4CAF50</color>
+
+    <array name="array_dot_active">
+        <item>@color/dot_light_screen1</item>
+        <item>@color/dot_light_screen2</item>
+        <item>@color/dot_light_screen3</item>
+    </array>
+
+    <array name="array_dot_inactive">
+        <item>@color/dot_dark_screen1</item>
+        <item>@color/dot_dark_screen2</item>
+        <item>@color/dot_dark_screen3</item>
+    </array>
+
+
+</resources>

@@ -1,0 +1,228 @@
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <View
+        android:id="@+id/top_sheet_touch_outside"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:soundEffectsEnabled="false"/>
+
+    <FrameLayout
+        android:id="@+id/design_top_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clickable="true"
+        android:background="@color/colorPrimaryDark"
+        app:layout_behavior="@string/top_sheet_behavior"
+        style="@style/Widget.Design.TopSheet.Modal">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dp_20"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:textColor="@color/white"
+                android:layout_weight="1"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:textSize="@dimen/sp_18"
+                android:paddingLeft="@dimen/dp_10"
+                android:text="@string/ticket_details"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_60"
+                android:layout_centerInParent="true"
+                android:background="@color/white"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:layout_marginTop="@dimen/dp_20"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/black"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="left|center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/Adult"/>
+
+                <it.sephiroth.android.library.numberpicker.NumberPicker
+                    style="@style/NumberPicker.Filled"
+                    app:picker_max="50"
+                    app:picker_min="0"
+                    android:progress="50"
+                    app:picker_stepSize="1"
+                    app:picker_orientation="vertical"
+                    android:layout_gravity="center"
+                    android:id="@+id/numberPicker_adult"
+                    android:layout_margin="@dimen/dp_10"
+                    android:layout_width="@dimen/dp_200"
+                    android:layout_height="wrap_content"/>
+
+
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/ll_amt_payable_adult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_10"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/white"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="left|center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/payable_amount"/>
+
+                <TextView
+                    android:id="@+id/tv_payble_adult"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/green"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/children"/>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_60"
+                android:layout_centerInParent="true"
+                android:background="@color/white"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:layout_marginTop="@dimen/dp_10"
+                android:layout_marginBottom="@dimen/dp_10"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/black"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="left|center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/children"/>
+
+                <it.sephiroth.android.library.numberpicker.NumberPicker
+                    style="@style/NumberPicker.Filled"
+                    app:picker_max="50"
+                    app:picker_min="0"
+                    android:progress="50"
+                    app:picker_stepSize="1"
+                    app:picker_orientation="vertical"
+                    android:layout_gravity="center"
+                    android:id="@+id/numberPicker_children"
+                    android:layout_margin="@dimen/dp_10"
+                    android:layout_width="@dimen/dp_200"
+                    android:layout_height="wrap_content"/>
+
+
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/ll_amt_payable_children"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/white"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="left|center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/payable_amount"/>
+
+                <TextView
+                    android:id="@+id/tv_payble_children"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/green"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:textSize="@dimen/sp_16"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/children"/>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_total_payable_"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_70"
+                android:layout_marginTop="@dimen/dp_10"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@drawable/border"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/black"
+                    android:layout_weight="1.5"
+                    android:layout_gravity="center"
+                    android:gravity="left|center"
+                    android:textSize="@dimen/sp_18"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/total_payable_amount"/>
+
+                <TextView
+                    android:id="@+id/tv_payble_total"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:textColor="@color/black"
+                    android:layout_weight="1"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:textSize="@dimen/sp_18"
+                    android:paddingLeft="@dimen/dp_10"
+                    android:text="@string/amount"/>
+
+            </LinearLayout>
+
+
+            <Button
+                android:id="@+id/btnPrint"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_60"
+                android:layout_marginTop="@dimen/sp_20"
+                android:background="@color/green"
+                android:text="@string/print"
+                android:layout_margin="@dimen/dp_20"
+                android:textColor="@color/white"
+                android:textSize="@dimen/sp_16" />
+        </LinearLayout>
+    </FrameLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
