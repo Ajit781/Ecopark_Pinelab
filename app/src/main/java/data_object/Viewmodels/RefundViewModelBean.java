@@ -85,6 +85,10 @@ public class RefundViewModelBean extends AndroidViewModel {
         allusers_refund = repository.getallTicketTypesDatarefund(booking_date);
         return allusers_refund;
     }
+    public LiveData<GrandRefundtotalBean> getrefundtotalFromToDate(String fromDate, String toDate) {
+        allusers_refund = repository.getrefundtotalFromToDate(fromDate, toDate);
+        return allusers_refund;
+    }
 
     public LiveData<TicketRefundDetails> getTicketTypes(String Userid) {
         userData_Bean = repository.getTicketTypes(Userid);

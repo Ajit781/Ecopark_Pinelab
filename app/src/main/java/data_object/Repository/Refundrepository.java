@@ -76,6 +76,10 @@ public class Refundrepository {
             return null;
         }
     }
+    public LiveData<GrandRefundtotalBean> getrefundtotalFromToDate(String fromDate, String toDate) {
+        userData_refund = refundDao.getrefundtotalFromToDate(fromDate, toDate);
+        return userData_refund;
+    }
     private static class UpdateNoteAsyncTask extends AsyncTask<TicketRefundDetails, Void, Void> {
         private RefundDao refundDao;
         private UpdateNoteAsyncTask(RefundDao refundDao) {

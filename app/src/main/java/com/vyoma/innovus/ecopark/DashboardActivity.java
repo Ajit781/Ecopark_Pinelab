@@ -71,6 +71,7 @@ import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -193,18 +194,18 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         header_UserEmail = (TextView) header.findViewById(R.id.header_UserEmail);
         header_UserLocation = (TextView) header.findViewById(R.id.header_UserLocation);
 
-       // headerUserName.setText(SharedStorage.getValue(getApplicationContext(),"Userame"));
-       // header_UserEmail.setText("abc.com");
+        // headerUserName.setText(SharedStorage.getValue(getApplicationContext(),"Userame"));
+        // header_UserEmail.setText("abc.com");
         // Passing each menu ID as a set of Ids because each
         // menu should be considered as top level destinations.
         mAppBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.nav_home, R.id.nav_syncnow,R.id.nav_refund,R.id.nav_clear_data,R.id.nav_report,R.id.nav_deviceId,
                 R.id.nav_logout,R.id.nav_about,R.id.nav_Reprint,
-                 R.id.nav_share, R.id.nav_send)
+                R.id.nav_share, R.id.nav_send)
                 .setDrawerLayout(drawer)
                 .build();
 
-         navController = Navigation.findNavController(this, R.id.nav_host_fragment);
+        navController = Navigation.findNavController(this, R.id.nav_host_fragment);
         NavigationUI.setupActionBarWithNavController(this, navController, mAppBarConfiguration);
         NavigationUI.setupWithNavController(navigationView, navController);
         navigationView.setNavigationItemSelectedListener(this);
@@ -233,13 +234,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         });
         ticketBookingDetailsViewModelBean.loadDataFromWorker(DashboardActivity.this);
         refundViewModelBean.loadDataFromWorker(DashboardActivity.this);
-
-
-
-
-
         //workerthread code
-
 
         session = new SessionManager(getApplicationContext());
         if (!session.isLoggedIn()) {
@@ -303,45 +298,109 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         return NavigationUI.navigateUp(navController, mAppBarConfiguration)
                 || super.onSupportNavigateUp();
     }
-
     @Override
     protected void onResume() {
         super.onResume();
-        try{
-            String date_login = SharedStorage.getValue(this,"login_date");
-            Date date = new Date();
-            SimpleDateFormat dates = new SimpleDateFormat("MM/dd/yyyy");
-            String date_current = dates.format(date);
-            date_login1= dates.parse(date_login);
-            current= dates.parse(date_current);
-            Log.e("date_login1", String.valueOf(date_login1));
-            Log.e("current", String.valueOf(current));
-            long difference = Math.abs(current.getTime()- date_login1.getTime());
-            long differenceDates = difference / (24 * 60 * 60 * 1000);
-            String dayDifference = Long.toString(differenceDates);
-            if (dayDifference.equals("1")){
-                int reprint =0;
-                SharedStorage.setValue(this,"reprint_count", String.valueOf(reprint));
-                LogoutBean logoutBean = new LogoutBean();
-                Log.e("pos_id", String.valueOf(pos_id));
-                Log.e("agent_id", String.valueOf(agent_id));
-                logoutBean.setPos_id(pos_id);
-                logoutBean.setAgent_id(agent_id);
-                logout(logoutBean);
+        try {
+            // 1. Aaj ki date nikal lo (Internal format hamesha yyyy-MM-dd rahega logic ke liye)
+            SimpleDateFormat sdfInternal = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            String todayDateStr = sdfInternal.format(new Date());
 
+            // 2. Legacy date format (MM/dd/yyyy) jo tumhare login session ke liye zaroori hai
+            SimpleDateFormat sdfLegacy = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            String legacyTodayStr = sdfLegacy.format(new Date());
+
+            // 3. Storage se last reset date uthao
+            String lastResetDate = SharedStorage.getValue(this, "reprint_last_reset_date");
+
+            // 4. Case: Agar pehli baar hai (fresh install ya clear cache), toh aaj ki date save karo aur exit
+            if (lastResetDate == null || lastResetDate.isEmpty()) {
+                SharedStorage.setValue(this, "reprint_last_reset_date", todayDateStr);
+                return;
             }
 
-        }catch(Exception e){
+            // 5. LOGIC: Agar stored date aaj se alag hai (Matlab midnight cross ho gayi)
+            if (!lastResetDate.equals(todayDateStr)) {
+
+                Log.e("!!!REPRINT_CHECK!!!", "MIDNIGHT DETECTED: Resetting count for " + todayDateStr);
+
+                // A. Reprint count storage mein 0 karo
+                SharedStorage.setValue(this, "reprint_count", "0");
+                Log.e("REPRINT_DEBUG", "Dashboard onResume ne reset kiya (Logout case)");
+                // B. Reset logic key update karo taaki agle din tak phir reset na ho
+                SharedStorage.setValue(this, "reprint_last_reset_date", todayDateStr);
+
+                // C. login_date (Legacy key) ko update karo consistency ke liye
+                SharedStorage.setValue(this, "login_date", legacyTodayStr);
+
+                // D. Logout Logic (Wait check for DB loading)
+                if (pos_id != 0 && agent_id != 0) {
+                    LogoutBean logoutBean = new LogoutBean();
+                    logoutBean.setPos_id(pos_id);
+                    logoutBean.setAgent_id(agent_id);
+
+                    Log.e("POS_LOGOUT", "Date changed. Logging out agent: " + agent_id);
+                    logout(logoutBean);
+                } else {
+                    // DB load hone se pehle date badal gayi? Force Logout with clean state
+                    Log.e("POS_LOGOUT", "Agent data missing during date change. Forcing Session Clear.");
+                    if (session != null) {
+                        session.setLogin(false);
+                    }
+                    if (userViewModelBean != null) {
+                        userViewModelBean.deleteAllNotes();
+                    }
+                    Intent i = new Intent(this, LoginActivity.class);
+                    i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(i);
+                    finish();
+                }
+            }
+        } catch (Exception e) {
+            Log.e("!!!REPRINT_CHECK!!!", "Error in onResume Reset: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
+//    @Override
+//    protected void onResume() {
+//        super.onResume();
+//        try{
+//            String date_login = SharedStorage.getValue(this,"login_date");
+//            Date date = new Date();
+//            SimpleDateFormat dates = new SimpleDateFormat("MM/dd/yyyy");
+//            String date_current = dates.format(date);
+//            date_login1= dates.parse(date_login);
+//            current= dates.parse(date_current);
+//            Log.e("date_login1", String.valueOf(date_login1));
+//            Log.e("current", String.valueOf(current));
+//            long difference = Math.abs(current.getTime()- date_login1.getTime());
+//            long differenceDates = difference / (24 * 60 * 60 * 1000);
+//            String dayDifference = Long.toString(differenceDates);
+//            if (dayDifference.equals("1")){
+//                int reprint =0;
+//                SharedStorage.setValue(this,"reprint_count", String.valueOf(reprint));
+//                LogoutBean logoutBean = new LogoutBean();
+//                Log.e("pos_id", String.valueOf(pos_id));
+//                Log.e("agent_id", String.valueOf(agent_id));
+//                logoutBean.setPos_id(pos_id);
+//                logoutBean.setAgent_id(agent_id);
+//                logout(logoutBean);
+//
+//            }
+//
+//        }catch(Exception e){
+//            e.printStackTrace();
+//        }
+//    }
+
+
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-
-        //noinspection SimplifiableIfStatement
+        // noinspection  SimplifiableIfStatement
         if (id == R.id.action_settings) {
+
 
             if(ConnectionStatus.checkConnectionStatus(getApplicationContext())){
 
@@ -357,23 +416,23 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         return super.onOptionsItemSelected(item);
     }
     private void logout(LogoutBean logoutBean) {
-            start_progress_dialog();
-            String login_url = Urls.agent_logout;
-            remoteAsync = new RemoteAsync(login_url);
-            remoteAsync.type = RemoteAsync.AGENT_LOGOUT;
-            remoteAsync.delegate = this;
+        start_progress_dialog();
+        String login_url = Urls.agent_logout;
+        remoteAsync = new RemoteAsync(login_url);
+        remoteAsync.type = RemoteAsync.AGENT_LOGOUT;
+        remoteAsync.delegate = this;
 
-            Gson gson = new Gson();
-            String urlParams =  "";
-            try {
+        Gson gson = new Gson();
+        String urlParams =  "";
+        try {
 
-                urlParams =gson.toJson(logoutBean);
-            } catch (Exception e) {
-                Log.e("ParamsException-->", e.getMessage());
-            }
+            urlParams =gson.toJson(logoutBean);
+        } catch (Exception e) {
+            Log.e("ParamsException-->", e.getMessage());
+        }
 
-            Log.e("urlParams",urlParams);
-            remoteAsync.execute(urlParams);
+        Log.e("urlParams",urlParams);
+        remoteAsync.execute(urlParams);
     }
     public void onBackPressed() {
         backexit();
@@ -471,7 +530,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
             unsyncedCountUpdate=0;
             progressStatus=0;
             View sheetView = getLayoutInflater().inflate(R.layout.content_syncdialog_layout, null);
-             tv_unSyncData = (TextView) sheetView.findViewById(R.id.tv_unSyncData);
+            tv_unSyncData = (TextView) sheetView.findViewById(R.id.tv_unSyncData);
             tv_progressCount = (TextView) sheetView.findViewById(R.id.tv_progressCount);
             btnSync = (Button) sheetView.findViewById(R.id.btnSync);
             btnSync.setEnabled(false);
@@ -482,7 +541,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
 
             LiveData<Integer> ticketbookingData = ticketBookingDetailsViewModelBean.getunSyncedDataCount();
             ticketbookingData.observe(this, new Observer<Integer>() {
-           // ticketBookingDetailsViewModelBean.getunSyncedDataCount().observe(this, new Observer<Integer>() {
+                // ticketBookingDetailsViewModelBean.getunSyncedDataCount().observe(this, new Observer<Integer>() {
                 @Override
                 public void onChanged(Integer count) {
                     ticketbookingData.removeObserver(this);
@@ -501,10 +560,10 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
                     }
                 }
             });
-         //get UnsyncedDataCount for Refund
+            //get UnsyncedDataCount for Refund
             LiveData<Integer> refundData = refundViewModelBean.getUnsyncedRefundCount();
             refundData.observe(this, new Observer<Integer>() {
-           // refundViewModelBean.getUnsyncedRefundCount().observe(this, new Observer<Integer>() {
+                // refundViewModelBean.getUnsyncedRefundCount().observe(this, new Observer<Integer>() {
                 @Override
                 public void onChanged( Integer count) {
                     refundData.removeObserver(this);
@@ -585,133 +644,133 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
 //                    }
 //                }
 //            });
-                // TODO - PASSWORD DIALOG BOX OPENS
-                final AlertDialog alertDialog = new AlertDialog.Builder(DashboardActivity.this).create();
-                LayoutInflater inflater = this.getLayoutInflater();
-                View dialogView = inflater.inflate(R.layout.customdialog_clear_data_layout, null);
-                alertDialog.setView(dialogView);
-                et_password = (EditText) dialogView.findViewById(R.id.et_password);
-                Button btn_submit = (Button) dialogView.findViewById(R.id.btn_submit);
-                ImageView iv_close = (ImageView) dialogView.findViewById(R.id.iv_close);
-                iv_close.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        alertDialog.dismiss();
-                    }
-                });
-                btn_submit.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        alertDialog.dismiss();
+            // TODO - PASSWORD DIALOG BOX OPENS
+            final AlertDialog alertDialog = new AlertDialog.Builder(DashboardActivity.this).create();
+            LayoutInflater inflater = this.getLayoutInflater();
+            View dialogView = inflater.inflate(R.layout.customdialog_clear_data_layout, null);
+            alertDialog.setView(dialogView);
+            et_password = (EditText) dialogView.findViewById(R.id.et_password);
+            Button btn_submit = (Button) dialogView.findViewById(R.id.btn_submit);
+            ImageView iv_close = (ImageView) dialogView.findViewById(R.id.iv_close);
+            iv_close.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    alertDialog.dismiss();
+                }
+            });
+            btn_submit.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    alertDialog.dismiss();
 
-                        if (validateReport()) {
+                    if (validateReport()) {
 
-                            int getUnsyncedDataCount= ticketBookingDetailsViewModelBean.getunSyncedDataCountForClearData();
-                            Log.e("getUnsyncedDataCount", String.valueOf(getUnsyncedDataCount));
-                            if(getUnsyncedDataCount==0){
-                                getUnsyncedDataCount= ticketBookingDetailsViewModelBean.getunSyncedDataCountForClearData();
+                        int getUnsyncedDataCount= ticketBookingDetailsViewModelBean.getunSyncedDataCountForClearData();
+                        Log.e("getUnsyncedDataCount", String.valueOf(getUnsyncedDataCount));
+                        if(getUnsyncedDataCount==0){
+                            getUnsyncedDataCount= ticketBookingDetailsViewModelBean.getunSyncedDataCountForClearData();
 
-                            }else{
-                                drawer.closeDrawer(GravityCompat.START);
+                        }else{
+                            drawer.closeDrawer(GravityCompat.START);
 
-                            }
-
-                            if (getUnsyncedDataCount>0) {
-                                if (ConnectionStatus.checkConnectionStatus(getApplicationContext())) {
-                                    // TODO - CODE FOR CHECKING UNSYNCED DATA
-                                    final AlertDialog newAlertDialog = new AlertDialog.Builder(DashboardActivity.this).create();
-                                    LayoutInflater inflater = getLayoutInflater();
-                                    View dialogView = inflater.inflate(R.layout.customdialoglayout, null);
-                                    newAlertDialog.setView(dialogView);
-                                    TextView heading = (TextView) dialogView.findViewById(R.id.heading);
-                                    TextView msg_txt = (TextView) dialogView.findViewById(R.id.msg_txt);
-                                    Button btnOk = (Button) dialogView.findViewById(R.id.btnOk);
-
-                                    msg_txt.setText("UnSynced Data Count= " + getUnsyncedDataCount + "\n" +
-                                            "Please do sync all data first then clear the data");
-
-                                    btnOk.setText("OK");
-                                    btnOk.setOnClickListener(new View.OnClickListener() {
-                                        @Override
-                                        public void onClick(View view) {
-                                            btnOk.setText("SYNCING...");
-                                            if (ConnectionStatus.checkConnectionStatus(getApplicationContext())) {
-                                                ticketBookingDetailsViewModelBean.loadDataFromWorker(DashboardActivity.this);
-
-
-                                                btnOk.setText("clearing the data");
-
-                                                ticketBookingDetailsViewModelBean.deleteAllNotesDates();
-                                                // ticketBookingDetailsViewModelBean.deleteAllNotes();
-//                        refundViewModelBean.deleteAllNotesDates(date_time);
-                                                SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
-                                                ShowAlertDialog.showAlertDialog(DashboardActivity.this, "Previous records cleared");
-                                                Log.e("After report call", "After report call");
-
-                                                try {
-                                                    Thread.sleep(200);
-                                                } catch (InterruptedException e) {
-                                                    throw new RuntimeException(e);
-                                                }
-                                                newAlertDialog.dismiss();
-                                                Intent intent= new Intent(DashboardActivity.this, DashboardActivity.class);
-                                                startActivity(intent);
-                                                finish();
-                                            } else {
-
-                                                msg_txt.setText("Please connect to the internet to clear the data");
-                                                newAlertDialog.dismiss();
-                                            }
-
-                                        }
-                                    });
-                                    //Animate alert dialog box
-                                    FragmentTransaction ft = DashboardActivity.this.getFragmentManager().beginTransaction();
-                                    ft.setCustomAnimations(android.R.animator.fade_in,
-                                            android.R.animator.fade_out);
-                                    // Showing Alert Message
-                                    newAlertDialog.show();
-                                    newAlertDialog.setCancelable(false);
-                                } else {
-                                    ShowAlertDialog.showAlertDialog(DashboardActivity.this, "Please connect to the internet to clear the data");
-                                }
-                            }
-                            else{
-                                CToast.show(getApplicationContext(),"Previous Synced Data Cleared");
-                                ticketBookingDetailsViewModelBean.deleteAllNotesDates();
-                                SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
-
-                                if (drawer.isDrawerOpen(GravityCompat.START)) {
-                                    Calendar calendar = Calendar.getInstance();
-                                    calendar.setTimeInMillis(System.currentTimeMillis());
-                                    String date_time = new SimpleDateFormat("yyyy-MM-dd").format(calendar.getTime());
-                                    // LOG TO HANDLE CLEAR DATA
-                                    Log.e("date_time", date_time);
-                                    //ticketBookingDetailsViewModelBean.deleteAllNotesDates(date_time);
-
-                                    // ticketBookingDetailsViewModelBean.deleteAllNotes();
-//                        refundViewModelBean.deleteAllNotesDates(date_time);
-                                    SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
-                                    CToast.show(getApplicationContext(),"Previous Synced Data Cleared");
-                                    drawer.closeDrawer(GravityCompat.START);
-                                    Log.d("DrawerStatus", "Navigation Drawer is OPEN");
-                                }
-
-
-                            }
                         }
 
+                        if (getUnsyncedDataCount>0) {
+                            if (ConnectionStatus.checkConnectionStatus(getApplicationContext())) {
+                                // TODO - CODE FOR CHECKING UNSYNCED DATA
+                                final AlertDialog newAlertDialog = new AlertDialog.Builder(DashboardActivity.this).create();
+                                LayoutInflater inflater = getLayoutInflater();
+                                View dialogView = inflater.inflate(R.layout.customdialoglayout, null);
+                                newAlertDialog.setView(dialogView);
+                                TextView heading = (TextView) dialogView.findViewById(R.id.heading);
+                                TextView msg_txt = (TextView) dialogView.findViewById(R.id.msg_txt);
+                                Button btnOk = (Button) dialogView.findViewById(R.id.btnOk);
+
+                                msg_txt.setText("UnSynced Data Count= " + getUnsyncedDataCount + "\n" +
+                                        "Please do sync all data first then clear the data");
+
+                                btnOk.setText("OK");
+                                btnOk.setOnClickListener(new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View view) {
+                                        btnOk.setText("SYNCING...");
+                                        if (ConnectionStatus.checkConnectionStatus(getApplicationContext())) {
+                                            ticketBookingDetailsViewModelBean.loadDataFromWorker(DashboardActivity.this);
+
+
+                                            btnOk.setText("clearing the data");
+
+                                            ticketBookingDetailsViewModelBean.deleteAllNotesDates();
+                                            // ticketBookingDetailsViewModelBean.deleteAllNotes();
+//                        refundViewModelBean.deleteAllNotesDates(date_time);
+                                            SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
+                                            ShowAlertDialog.showAlertDialog(DashboardActivity.this, "Previous records cleared");
+                                            Log.e("After report call", "After report call");
+
+                                            try {
+                                                Thread.sleep(200);
+                                            } catch (InterruptedException e) {
+                                                throw new RuntimeException(e);
+                                            }
+                                            newAlertDialog.dismiss();
+                                            Intent intent= new Intent(DashboardActivity.this, DashboardActivity.class);
+                                            startActivity(intent);
+                                            finish();
+                                        } else {
+
+                                            msg_txt.setText("Please connect to the internet to clear the data");
+                                            newAlertDialog.dismiss();
+                                        }
+
+                                    }
+                                });
+                                //Animate alert dialog box
+                                FragmentTransaction ft = DashboardActivity.this.getFragmentManager().beginTransaction();
+                                ft.setCustomAnimations(android.R.animator.fade_in,
+                                        android.R.animator.fade_out);
+                                // Showing Alert Message
+                                newAlertDialog.show();
+                                newAlertDialog.setCancelable(false);
+                            } else {
+                                ShowAlertDialog.showAlertDialog(DashboardActivity.this, "Please connect to the internet to clear the data");
+                            }
+                        }
+                        else{
+                            CToast.show(getApplicationContext(),"Previous Synced Data Cleared");
+                            ticketBookingDetailsViewModelBean.deleteAllNotesDates();
+                            SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
+
+                            if (drawer.isDrawerOpen(GravityCompat.START)) {
+                                Calendar calendar = Calendar.getInstance();
+                                calendar.setTimeInMillis(System.currentTimeMillis());
+                                String date_time = new SimpleDateFormat("yyyy-MM-dd").format(calendar.getTime());
+                                // LOG TO HANDLE CLEAR DATA
+                                Log.e("date_time", date_time);
+                                //ticketBookingDetailsViewModelBean.deleteAllNotesDates(date_time);
+
+                                // ticketBookingDetailsViewModelBean.deleteAllNotes();
+//                        refundViewModelBean.deleteAllNotesDates(date_time);
+                                SharedStorage.setValue(DashboardActivity.this, "reprint_count", "");
+                                CToast.show(getApplicationContext(),"Previous Synced Data Cleared");
+                                drawer.closeDrawer(GravityCompat.START);
+                                Log.d("DrawerStatus", "Navigation Drawer is OPEN");
+                            }
+
+
+                        }
                     }
-                });
-                //Animate alert dialog box
-                FragmentTransaction ft = this.getFragmentManager().beginTransaction();
-                ft.setCustomAnimations(android.R.animator.fade_in,
-                        android.R.animator.fade_out);
-                // Showing Alert Message
-                alertDialog.show();
-                alertDialog.setCancelable(false);
-                // The drawer is closed
-                Log.d("DrawerStatus", "Navigation Drawer is CLOSED");
+
+                }
+            });
+            //Animate alert dialog box
+            FragmentTransaction ft = this.getFragmentManager().beginTransaction();
+            ft.setCustomAnimations(android.R.animator.fade_in,
+                    android.R.animator.fade_out);
+            // Showing Alert Message
+            alertDialog.show();
+            alertDialog.setCancelable(false);
+            // The drawer is closed
+            Log.d("DrawerStatus", "Navigation Drawer is CLOSED");
 
 
 
@@ -732,8 +791,12 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
             Button btn_submit = (Button) dialogView.findViewById(R.id.btn_submit);
             Button btn_calenderto = (Button) dialogView.findViewById(R.id.btn_calenderto);
             Button btn_calenderfrom = (Button) dialogView.findViewById(R.id.btn_calenderfrom);
-             tv_fromDate = (TextView) dialogView.findViewById(R.id.tv_fromDate);
-             tv_toDate = (TextView) dialogView.findViewById(R.id.tv_toDate);
+            tv_fromDate = (TextView) dialogView.findViewById(R.id.tv_fromDate);
+            tv_toDate = (TextView) dialogView.findViewById(R.id.tv_toDate);
+
+            // Show placeholder text - user must select dates via calendar buttons
+            tv_fromDate.setText("From Date");
+            tv_toDate.setText("To Date");
             ImageView iv_close = (ImageView) dialogView.findViewById(R.id.iv_close);
             iv_close.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -944,19 +1007,35 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
     private boolean validateDate() {
         boolean result = true;
 
-        if (tv_fromDate.getText().toString().equals("")){
+        String from = tv_fromDate.getText().toString();
+        String to = tv_toDate.getText().toString();
+
+        if (from.equals("") || from.equals("From Date")) {
             requestFocus(tv_fromDate);
-            ShowAlertDialog.showAlertDialogFailure(DashboardActivity.this,getResources().getString(R.string.validfromDate));
+            ShowAlertDialog.showAlertDialogFailure(DashboardActivity.this, getResources().getString(R.string.validfromDate));
             result = false;
             return result;
         }
-        if (tv_toDate.getText().toString().equals("")){
+        if (to.equals("") || to.equals("To Date")) {
             requestFocus(tv_toDate);
-            ShowAlertDialog.showAlertDialogFailure(DashboardActivity.this,getResources().getString(R.string.validToDate));
+            ShowAlertDialog.showAlertDialogFailure(DashboardActivity.this, getResources().getString(R.string.validToDate));
             result = false;
             return result;
         }
-        return  result;
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            Date dateFrom = sdf.parse(from);
+            Date dateTo = sdf.parse(to);
+            if (dateFrom.after(dateTo)) {
+                ShowAlertDialog.showAlertDialogFailure(DashboardActivity.this, "From Date cannot be after To Date");
+                return false;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return result;
     }
 
     private void openDateTimePickerDialog() {
@@ -965,7 +1044,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         month = calendar.get(Calendar.MONTH);
         day = calendar.get(Calendar.DAY_OF_MONTH);
 
-        DatePickerDialog datePickerDialog = new DatePickerDialog(DashboardActivity.this, DashboardActivity.this,year, month+1,day);
+        DatePickerDialog datePickerDialog = new DatePickerDialog(DashboardActivity.this, DashboardActivity.this,year, month,day);
         datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
         datePickerDialog.show();
 
@@ -1201,7 +1280,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
                 Log.e("Response-->", obj.toString());
 
                 if (obj.getString("status").equals(Constants.SUCCESS)) {
-                  //  ShowAlertDialog.showAlertDialog(DashboardActivity.this,obj.getString("message"));
+                    //  ShowAlertDialog.showAlertDialog(DashboardActivity.this,obj.getString("message"));
 
                     userViewModelBean.deleteAllNotes();
 //                  SharedStorage.setValue(getApplicationContext(),"LoginAuthorityID","");
@@ -1234,6 +1313,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         Log.e("called getreport","After report call");
         String initialpart1 = Delegate.ticketFragment.printinitialformatPart1(userBean);
         String initialpart2 = Delegate.ticketFragment.printinitialformatPart2(userBean);
+        Log.e("FILTER_DEBUG","fromDate: "+fromDate+" toDate: "+toDate);
         getsumtotal(initialpart1,initialpart2,fromDate,toDate);
     }
 
@@ -1243,24 +1323,24 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
 //        String date_time = new SimpleDateFormat("yyyy-MM-dd").format(calendar.getTime());
 //        Log.e("date_time",date_time);
         String dateTime[] = getDateTime();
-       LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotalFromToDate(fromDate,toDate);
-       //LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotal(dateTime[0]);
-       // LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotalNew();
-            Log.e("totalrep", String.valueOf(totalrep));
-            totalrep.observe(this, new Observer<List<TotalreportBean>>() {
-                @Override
-                public void onChanged(List<TotalreportBean> totalreportBeans) {
-                    totalrep.removeObserver(this);
-                    Log.e("insidereport","firedonchange");
-                    if(totalreportBeans.size()>0){
-                        disposablesnew.clear();
-                        Gson gson = new Gson();
-                        Log.e("insidereport",gson.toJson(totalreportBeans).toString());
-                        //perindexprintreport(totalreportBeans,dateTime[0],initialpart1,initialpart2);
-                        perindexprintreport(totalreportBeans,dateTime[0],fromDate,toDate,initialpart1,initialpart2);
-                    }
+        LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotalFromToDate(fromDate,toDate);
+        //LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotal(dateTime[0]);
+        // LiveData<List<TotalreportBean>> totalrep = ticketBookingDetailsViewModelBean.getsumtotalNew();
+        Log.e("totalrep", String.valueOf(totalrep));
+        totalrep.observe(this, new Observer<List<TotalreportBean>>() {
+            @Override
+            public void onChanged(List<TotalreportBean> totalreportBeans) {
+                totalrep.removeObserver(this);
+                Log.e("DATA_DEBUG", "Rows returned: " + (totalreportBeans != null ? totalreportBeans.size() : 0));
+                if(totalreportBeans != null && totalreportBeans.size() > 0){
+                    disposablesnew.clear();
+                    Gson gson = new Gson();
+                    Log.e("DATA_DEBUG", "JSON Result: " + gson.toJson(totalreportBeans));
+                    //perindexprintreport(totalreportBeans,dateTime[0],initialpart1,initialpart2);
+                    perindexprintreport(totalreportBeans,dateTime[0],fromDate,toDate,initialpart1,initialpart2);
                 }
-            });
+            }
+        });
 
     }
 
@@ -1320,16 +1400,17 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
             @Override
             public void onComplete() {
                 LiveData<GrandtotalBean> grandTot = ticketBookingDetailsViewModelBean.getgrandtotalFromToDate(fromDate,toDate);
-              //  LiveData<GrandtotalBean> grandTot = ticketBookingDetailsViewModelBean.getgrandtotal(date_time);
+                //  LiveData<GrandtotalBean> grandTot = ticketBookingDetailsViewModelBean.getgrandtotal(date_time);
                 //LiveData<GrandtotalBean> grandTot = ticketBookingDetailsViewModelBean.getgrandtotalNew();
                 grandTot.observe(DashboardActivity.this, new Observer<GrandtotalBean>() {
                     @Override
                     public void onChanged(GrandtotalBean grandtotalBeans) {
                         grandTot.removeObserver(this);
                         if(grandtotalBeans!=null){
-                            Log.e("grandtotal", String.valueOf(grandtotalBeans.getTotalAmount()));
-                            Log.e("Reprint count 1050", String.valueOf(grandtotalBeans.getReprintCount()));
-                            LiveData<GrandRefundtotalBean> grandRefTot = refundViewModelBean.getAllNotesrefund(date_time);
+                            Log.e("DATA_DEBUG", "GrandTotal Amount: " + grandtotalBeans.getTotalAmount() + ", VisitorCount: " + grandtotalBeans.getVisitorCount());
+                            Log.e("DATA_DEBUG", "GrandTotal JSON: " + new Gson().toJson(grandtotalBeans));
+                            // Use range-based refund total instead of single-day
+                            LiveData<GrandRefundtotalBean> grandRefTot = refundViewModelBean.getrefundtotalFromToDate(fromDate, toDate);
                             Observer<GrandRefundtotalBean> observer = new Observer<GrandRefundtotalBean>() {
                                 @Override
                                 public void onChanged(GrandRefundtotalBean grandRefundtotalBeans) {
@@ -1353,7 +1434,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
 
                                             String rePrintCout = SharedStorage.getValue(DashboardActivity.this,"reprint_count");
 //                                           Delegate.ticketFragment.printEazytapBillUsingSDK(totalreportBeans,userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
-                                           Delegate.ticketFragment.printReportUsingPineLab(totalreportBeans,userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
+                                            Delegate.ticketFragment.printReportUsingPineLab(totalreportBeans,userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
                                             // Delegate.ticketFragment.printBillNew(userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
 
                                         }
@@ -1362,15 +1443,15 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
                                             builder_grandtotal.append("Visitor Count : "+String.valueOf(grandtotalBeans.getVisitorCount())+"\n");
                                             builder_grandtotal.append("Vip Count : "+String.valueOf(grandtotalBeans.getVipCount())+"\n");
                                             builder_grandtotal.append("Amount : Rs. "+String.valueOf(grandtotalBeans.getTotalAmount())+"\n");
-                                          //  builder_grandtotal.append("Total QTY:"+String.valueOf(grandtotalBeans.getVisitorCount())+" \n"+"Amt.  Rs."+String.valueOf(grandtotalBeans.getTotalAmount())+"\n");
-                                           // Delegate.ticketFragment.printTickets_report(stringBuilder,builder_grandtotal,32,userBean.getLocation_url(),initialpart1,initialpart2);
+                                            //  builder_grandtotal.append("Total QTY:"+String.valueOf(grandtotalBeans.getVisitorCount())+" \n"+"Amt.  Rs."+String.valueOf(grandtotalBeans.getTotalAmount())+"\n");
+                                            // Delegate.ticketFragment.printTickets_report(stringBuilder,builder_grandtotal,32,userBean.getLocation_url(),initialpart1,initialpart2);
 //                                        Delegate.ticketFragment.printgrandtotal(grandtotalBeans,null);
                                             String rePrintCout=SharedStorage.getValue(DashboardActivity.this,"reprint_count");
                                             String fromDate=tv_fromDate.getText().toString();
                                             String toDate=tv_toDate.getText().toString();
 //                                            Delegate.ticketFragment.printEazytapBillUsingSDK(totalreportBeans,userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
                                             Delegate.ticketFragment.printReportUsingPineLab(totalreportBeans,userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
-                                           // Delegate.ticketFragment.printBillNew(userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
+                                            // Delegate.ticketFragment.printBillNew(userBean,grandtotalBeans,ratePerUnitRate,rePrintCout,activityName, fromDate,toDate);
 
                                         }
                                     }
@@ -1481,7 +1562,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         LiveData<List<TicketBookingDetails>> bookingData = ticketBookingDetailsViewModelBean.getTicketTypes_withdate(1);
 
         bookingData.observe(this, new Observer<List<TicketBookingDetails>>() {
-        //ticketBookingDetailsViewModelBean.getTicketTypes_withdate(1).observe(this, new Observer<List<TicketBookingDetails>>() {
+            //ticketBookingDetailsViewModelBean.getTicketTypes_withdate(1).observe(this, new Observer<List<TicketBookingDetails>>() {
             @Override
             public void onChanged(List<TicketBookingDetails> ticketBookingDetails) {
                 bookingData.removeObserver(this);
@@ -1617,7 +1698,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
         LiveData<List<TicketRefundDetails>> bookingRefundData =  refundViewModelBean.getTicketTypes_withdate(1);
 
         bookingRefundData.observe(this, new Observer<List<TicketRefundDetails>>() {
-      //  refundViewModelBean.getTicketTypes_withdate(1).observe(Delegate.dashboardActivity, new Observer<List<TicketRefundDetails>>() {
+            //  refundViewModelBean.getTicketTypes_withdate(1).observe(Delegate.dashboardActivity, new Observer<List<TicketRefundDetails>>() {
             @Override
             public void onChanged(List<TicketRefundDetails> ticketBookingDetails) {
                 bookingRefundData.removeObserver(this);
@@ -1740,9 +1821,9 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
             minute =00;
             second = 00;
         }else{
-        hour = c.get(Calendar.HOUR_OF_DAY);
-        minute = c.get(Calendar.MINUTE);
-        second = c.get(Calendar.SECOND);
+            hour = c.get(Calendar.HOUR_OF_DAY);
+            minute = c.get(Calendar.MINUTE);
+            second = c.get(Calendar.SECOND);
         }
 
 
@@ -1752,7 +1833,7 @@ public class DashboardActivity extends AppCompatActivity implements NavigationVi
                 myHour = hourOfDay;
                 myMinute = minute;
                 // mySecond = second;
-                String current_date = myYear + "-" + newMonth + "-" + newDay + " " + myHour + ":" + myMinute + ":" + second;
+                String current_date = String.format("%d-%s-%s %02d:%02d:%02d", myYear, newMonth, newDay, myHour, myMinute, second);
 
                 if (selectDateFrom.equals("fromDate")) {
                     tv_fromDate.setText(current_date);

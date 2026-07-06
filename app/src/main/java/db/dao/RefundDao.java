@@ -41,6 +41,9 @@ public interface RefundDao {
     @Query("SELECT * FROM refund WHERE is_synced_refund != :is_synced")
     LiveData<List<TicketRefundDetails>> getTransactions_synced(int is_synced);
 
+    @Query("SELECT sum(refund_amt) AS TotalAmount FROM refund WHERE refund_time BETWEEN :fromDate AND :toDate")
+    LiveData<GrandRefundtotalBean> getrefundtotalFromToDate(String fromDate, String toDate);
+
     @Query("SELECT * FROM refund WHERE booking_date != :booking_date")
     LiveData<List<TicketRefundDetails>> getTransactionswithdates(Date booking_date);
 

@@ -4,13 +4,13 @@ android {
     namespace = "com.vyoma.innovus.ecopark"
     signingConfigs {
         debug {
-            storeFile file('D:\\ecoPark\\keystore')
+            storeFile file('../keystore')
             storePassword '123456'
             keyAlias 'key0'
             keyPassword '123456'
         }
         release {
-            storeFile file('D:\\ecoPark\\keystore')
+            storeFile file('../keystore')
             storePassword '123456'
             keyAlias 'key0'
             keyPassword '123456'
@@ -24,8 +24,8 @@ android {
         applicationId "com.vyoma.innovus.ecopark"
         minSdkVersion 23
         targetSdkVersion 35
-        versionCode 18
-        versionName "1.18"
+        versionCode 23
+        versionName "1.23"
         multiDexEnabled true
         generatedDensities = []
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -143,14 +143,16 @@ dependencies {
     // optional - Test helpers for LiveData
     testImplementation "androidx.arch.core:core-testing:$arch_version"
 
-    def room_version = "2.2.5"
+    def room_version = "2.6.1"
     def fab_version = "0.9.2"
 
     implementation "androidx.room:room-runtime:$room_version"
     annotationProcessor "androidx.room:room-compiler:$room_version"
     implementation "com.nambimobile.widgets:expandable-fab:$fab_version"
 
-    def work_version = "2.3.4"
+    // --- CHANGED HERE: Updated version to fix PendingIntent crash on Android 12+ ---
+    def work_version = "2.9.0"
+
 // Kotlin + coroutines
     implementation "androidx.work:work-runtime-ktx:$work_version"
 
